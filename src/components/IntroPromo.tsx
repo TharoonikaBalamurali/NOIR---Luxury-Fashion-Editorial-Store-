@@ -25,6 +25,20 @@ const ease = [0.22, 1, 0.36, 1] as const;
 // timed to the music: logo lands on the 1.72s hit, runway starts on the 4.37s hit, looks cut on 5.7s / 7.1s
 const T = { logo: 4.37, runway: 8.5, grid: 13.0, total: 13.5 };
 const STEP = 0.05;
+/** resolves once the opening logo is downloaded and decoded (or after 2 s, so the film never hangs) */
+let logoReady: Promise<void> | null = null;
+function whenLogoReady() {
+  if (!logoReady) {
+    logoReady = new Promise<void>((done) => {
+      const im = new Image();
+      im.src = "/brand/noir-wordmark-white.png";
+      const finish = () => done();
+      (im.decode ? im.decode() : Promise.resolve()).then(finish, finish);
+      setTimeout(finish, 2000);
+    });
+  }
+  return logoReady;
+}
 let filmPreloaded = false;
 function preloadFilm() {
   if (filmPreloaded) return;
@@ -127,9 +141,12 @@ export function IntroPromo() {
         clearInterval(fade.current);
         a.volume = 0.85; a.muted = false;
         try { a.currentTime = 0; } catch { /* not loaded yet: starts at 0 anyway */ }
-        a.play()
-          .then(() => { heard.current = true; setGate(null); setTime(0); setPlaying(true); })
-          .catch(() => { a.pause(); setWaiting(true); setGate(null); setTime(0); setPlaying(true); });
+        // wait for the NOIR logo, so its opening pop is always seen in full and on the beat
+        whenLogoReady().then(() =>
+          a.play()
+            .then(() => { heard.current = true; setGate(null); setTime(0); setPlaying(true); })
+            .catch(() => { a.pause(); setWaiting(true); setGate(null); setTime(0); setPlaying(true); }),
+        );
       }
     }
     if (!open) stopMusic();
@@ -204,7 +221,7 @@ export function IntroPromo() {
 
   // load and decode every picture the film uses, at exactly the URLs the scenes ask for,
   // before they are needed, so nothing visibly loads or "paints in" mid-transition
-  useEffect(() => { preloadFilm(); }, []);
+  useEffect(() => { whenLogoReady().then(preloadFilm); }, []);
 
   const close = (to?: string) => {
     sessionStorage.setItem(KEY, "1");
@@ -237,7 +254,7 @@ export function IntroPromo() {
           aria-modal="true"
           aria-label="NOIR Autumn / Winter 2027 film"
           className="grain fixed inset-0 z-[120] overflow-clip bg-[#0c0a07] text-ivory"
-          exit={{ clipPath: "inset(0 0 100% 0)", transition: { duration: 1.1, ease } }}
+          exit={{ opacity: 0, transition: { duration: 1.2, ease: [0.4, 0, 0.2, 1] } }}
         >
           {/* ---------- Scenes ---------- */}
           {/* scenes cross-fade (no "wait"), so a cut never stalls on the previous scene's exit */}
@@ -290,7 +307,7 @@ function SunLeak() {
 function LogoScene() {
   const tagline = "Elegance, in every detail.";
   return (
-    <motion.div className="absolute inset-0 grid place-items-center" exit={{ opacity: 0, transition: { duration: 0.2 } }}>
+    <motion.div className="absolute inset-0 grid place-items-center" exit={{ opacity: 0, transition: { duration: 0.7, ease } }}>
       <motion.div
         className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(214,170,98,0.34),rgba(182,154,100,0.08)_35%,transparent_60%)]"
         initial={{ opacity: 0, scale: 0.85 }}
@@ -305,13 +322,45 @@ function LogoScene() {
         style={{ top: "calc(50% + 11vw)" }}
       />
       <div className="relative w-[min(78vw,760px)]">
+        {/* the name is drawn on from left to right by a soft-edged light, settling as it lands on the beat (1.72 s),
+            then a gold sheen travels across the letters and the mark drifts gently forward as it leaves */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.7, filter: "blur(18px)" }}
-          animate={{ opacity: [0, 0, 1, 1, 0], scale: [0.7, 0.7, 1, 1.04, 1.5], filter: ["blur(18px)", "blur(18px)", "blur(0px)", "blur(0px)", "blur(14px)"] }}
-          transition={{ duration: 4.37, times: [0, 0.062, 0.394, 0.9, 1], ease: ["linear", [0.16, 1, 0.3, 1], "linear", [0.55, 0, 0.75, 0.2]] }}
-          className="drop-shadow-[0_0_28px_rgba(214,170,98,0.35)]"
+          className="drop-shadow-[0_0_28px_rgba(214,170,98,0.35)] will-change-transform"
+          initial={{ opacity: 0, scale: 1.08 }}
+          animate={{ opacity: [0, 0, 1, 1, 0], scale: [1.08, 1.08, 1, 1.03, 1.12] }}
+          transition={{ duration: 4.37, times: [0, 0.062, 0.394, 0.9, 1], ease: ["linear", [0.16, 1, 0.3, 1], "linear", [0.4, 0, 0.6, 1]] }}
         >
-          <Logo tone="white" className="w-full" />
+          <motion.div
+            style={{
+              WebkitMaskImage: "linear-gradient(90deg, #000 42%, transparent 58%)",
+              maskImage: "linear-gradient(90deg, #000 42%, transparent 58%)",
+              WebkitMaskSize: "260% 100%",
+              maskSize: "260% 100%",
+              WebkitMaskRepeat: "no-repeat",
+              maskRepeat: "no-repeat",
+            }}
+            initial={{ WebkitMaskPosition: "100% 0%", maskPosition: "100% 0%" }}
+            animate={{ WebkitMaskPosition: ["100% 0%", "100% 0%", "0% 0%"], maskPosition: ["100% 0%", "100% 0%", "0% 0%"] }}
+            transition={{ duration: 1.72, times: [0, 0.157, 1], ease: [0.33, 0, 0.2, 1] }}
+          >
+            <Logo tone="white" className="w-full" />
+          </motion.div>
+          {/* gold sheen across the letters only (the logo itself is the mask) */}
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: "linear-gradient(105deg, transparent 35%, rgba(232,196,128,0.9) 50%, transparent 65%)",
+              backgroundSize: "300% 100%",
+              WebkitMaskImage: "url(/brand/noir-wordmark-white.png)",
+              maskImage: "url(/brand/noir-wordmark-white.png)",
+              WebkitMaskSize: "100% 100%",
+              maskSize: "100% 100%",
+            }}
+            initial={{ backgroundPosition: "100% 0%", opacity: 0 }}
+            animate={{ backgroundPosition: ["100% 0%", "100% 0%", "0% 0%"], opacity: [0, 0, 1, 1, 0] }}
+            transition={{ backgroundPosition: { duration: 2.9, times: [0, 0.59, 1], ease: "easeInOut" }, opacity: { duration: 2.9, times: [0, 0.58, 0.62, 0.92, 1] } }}
+          />
         </motion.div>
         {/* glint on the star inside the O */}
         <motion.div
@@ -331,18 +380,20 @@ function LogoScene() {
 function RunwayScene({ cut }: { cut: number }) {
   const r = RUNWAY[cut];
   return (
-    <motion.div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,#2a1f12,#0c0a07_60%)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+    <motion.div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,#2a1f12,#0c0a07_60%)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.7, ease } }} exit={{ opacity: 0, transition: { duration: 0.8, ease } }}>
       {/* kinetic type behind the model */}
-      <div className="absolute inset-0 flex flex-col justify-center gap-[2vh] overflow-hidden opacity-[0.16]" aria-hidden="true">
-        {[0, 1, 2].map((row) => (
+      <div className="absolute inset-0 flex flex-col justify-between overflow-hidden py-[1vh] opacity-[0.16]" aria-hidden="true">
+        {[0, 1, 2, 3].map((row) => (
           <motion.p
             key={row}
-            className="display whitespace-nowrap text-[22vh] leading-none text-transparent will-change-transform [-webkit-text-stroke:1px_#D6AA62]"
-            initial={{ x: row % 2 ? "-30%" : "0%" }}
-            animate={{ x: row % 2 ? "0%" : "-30%" }}
-            transition={{ duration: 4.2, ease: "linear" }}
+            className="display flex w-max whitespace-nowrap text-[22vh] leading-none text-transparent will-change-transform [-webkit-text-stroke:1px_#D6AA62]"
+            style={{ marginLeft: `${-row * 14}vh` }}
+            initial={{ x: "-50%" }}
+            animate={{ x: "0%" }}
+            transition={{ duration: 14, ease: "linear", repeat: Infinity, repeatType: "loop" }}
           >
-            NOIR NOIR NOIR NOIR NOIR NOIR
+            <span className="pr-[0.3em]">NOIR NOIR NOIR NOIR NOIR NOIR</span>
+            <span className="pr-[0.3em]">NOIR NOIR NOIR NOIR NOIR NOIR</span>
           </motion.p>
         ))}
       </div>
@@ -390,7 +441,7 @@ function GridScene({ swapped }: { swapped: boolean }) {
     { x: ["-3%", "3%"], y: ["3%", "-3%"] },
   ];
   return (
-    <motion.div className="absolute inset-0 grid grid-cols-2 gap-1 p-1 md:grid-cols-5" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.5 } }}>
+    <motion.div className="absolute inset-0 grid grid-cols-2 gap-1 p-1 md:grid-cols-5" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.9, ease } }}>
       {panels.map((c, k) => {
         const photo = swapped ? c.gallery[0].photo : c.hero.photo;
         return (

@@ -38,10 +38,18 @@ function SmoothScroll() {
   useEffect(() => {
     const lenis = (window as unknown as { __lenis?: Lenis }).__lenis;
     if (hash) {
-      setTimeout(() => {
+      let tries = 0;
+      const land = () => {
         const el = document.querySelector(hash) as HTMLElement | null;
-        if (el) lenis ? lenis.scrollTo(el, { offset: -72 }) : el.scrollIntoView();
-      }, 80);
+        if (!el) return;
+        const gap = el.getBoundingClientRect().top - 72;
+        const far = Math.abs(gap) > window.innerHeight * 1.5;
+        if (lenis) lenis.scrollTo(el, { offset: -72, immediate: far || tries > 0, force: true });
+        else el.scrollIntoView();
+        // pictures above may finish loading and push the section down: re-settle quietly for a moment
+        if (far && ++tries < 8) setTimeout(land, 160);
+      };
+      setTimeout(land, 60);
     } else {
       lenis ? lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0);
     }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { photoSrcSet, photoUrl, type Photo } from "../data/images";
 
 /* ---------- Logo: the supplied NOIR mark, extracted to transparent PNG ---------- */
@@ -10,17 +10,25 @@ export function Logo({ tone = "ink", lockup = false, className = "" }: { tone?: 
 
 /* ---------- Responsive image with fade-in on load ---------- */
 export function Img({
-  photo, alt, ratio, className = "", imgClassName = "", sizes = "(min-width: 1024px) 33vw, 100vw", priority = false, editorial = false, tone,
+  photo, alt, ratio, className = "", imgClassName = "", sizes = "(min-width: 1024px) 33vw, 100vw", priority = false, editorial = false, tone, parallax = false,
 }: {
   photo: Photo; alt: string; ratio?: number; className?: string; imgClassName?: string; sizes?: string; priority?: boolean; editorial?: boolean; tone?: "gold" | "mono";
+  /** the picture drifts gently inside its frame as the page scrolls */
+  parallax?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: box, offset: ["start end", "end start"] });
+  const py = useTransform(scrollYProgress, [0, 1], ["-5%", "5%"]);
+  const drift = parallax && !reduce;
   useEffect(() => {
     if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true);
   }, [photo]);
   return (
-    <div className={`relative overflow-hidden bg-sand ${className}`}>
+    <div ref={box} className={`relative overflow-hidden bg-sand ${className}`}>
+      <motion.div className="h-full w-full" style={drift ? { y: py, scale: 1.12 } : undefined}>
       <img
         ref={ref}
         src={photoUrl(photo, 1000, ratio ? Math.round(1000 * ratio) : undefined)}
@@ -33,6 +41,7 @@ export function Img({
         onLoad={() => setLoaded(true)}
         className={`h-full w-full object-cover transition-opacity duration-700 ${loaded ? "opacity-100" : "opacity-0"} ${tone === "mono" ? "mono" : tone === "gold" || editorial ? "editorial" : ""} ${imgClassName}`}
       />
+      </motion.div>
     </div>
   );
 }

@@ -143,7 +143,7 @@ function CollectionsRail() {
           <button onClick={() => scroll(1)} className="grid h-11 w-11 place-items-center border border-ink/25 hover:border-ink" aria-label="Scroll collections right"><ArrowRight size={15} strokeWidth={1.25} /></button>
         </div>
       </div>
-      <ul ref={rail} data-lenis-prevent-wheel className="no-scrollbar mx-auto flex max-w-[1600px] snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 md:gap-6 md:scroll-px-10 md:px-10">
+      <ul ref={rail} className="no-scrollbar mx-auto flex max-w-[1600px] snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 md:gap-6 md:scroll-px-10 md:px-10">
         {CAMPAIGNS.map((c, k) => (
           <li key={c.id} className="w-[78vw] shrink-0 snap-start sm:w-[46vw] lg:w-[calc((100%-3*1.5rem)/3.4)]">
             <Link to={`/collections/${c.id}`} className="group block">
@@ -188,7 +188,7 @@ function Categories() {
           <Reveal as="li" key={c.title} delay={k * 0.08}>
             <Link to={c.to} className="group block">
               <div className="sunlight relative aspect-[3/4] overflow-hidden bg-ink">
-                <Img photo={c.photo} alt={c.alt} className="h-full" tone="mono" sizes="(min-width:1024px) 25vw, 50vw" imgClassName="mono-hover group-hover:scale-[1.05]" />
+                <Img parallax photo={c.photo} alt={c.alt} className="h-full" tone="mono" sizes="(min-width:1024px) 25vw, 50vw" imgClassName="mono-hover group-hover:scale-[1.05]" />
                 <span className="label-sm absolute top-4 left-4 z-[3] bg-ivory/90 px-2.5 py-1">0{k + 1}</span>
               </div>
               <div className="mt-4 flex items-start justify-between gap-3">
@@ -223,7 +223,7 @@ function Season() {
       {/* Full-bleed cinematic frame */}
       <div ref={ref} className="sunlight relative h-[78svh] min-h-[520px] overflow-hidden">
         <motion.div style={reduce ? undefined : { y }} className="absolute -inset-y-[10%] inset-x-0">
-          <Img photo={60} alt="Model in a long black coat and wide-brimmed hat" className="h-full" tone="gold" sizes="100vw" imgClassName="object-[50%_22%]" />
+          <Img parallax photo={60} alt="Model in a long black coat and wide-brimmed hat" className="h-full" tone="gold" sizes="100vw" imgClassName="object-[50%_22%]" />
         </motion.div>
         <div className="absolute inset-0 z-[2] bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
         <div className="absolute inset-0 z-[3] mx-auto flex max-w-[1600px] items-end px-5 pb-12 md:items-center md:px-10 md:pb-0">
@@ -251,7 +251,7 @@ function Season() {
             <Reveal as="li" key={s.photo} delay={k * 0.1}>
               <figure className="group">
                 <div className="sunlight relative aspect-[4/5] overflow-hidden frame-gold">
-                  <Img photo={s.photo} alt={s.alt} className="h-full" tone={s.tone} sizes="(min-width:640px) 33vw, 100vw" imgClassName="transition-transform duration-[1.8s] ease-[var(--ease-lux)] group-hover:scale-[1.04]" />
+                  <Img parallax photo={s.photo} alt={s.alt} className="h-full" tone={s.tone} sizes="(min-width:640px) 33vw, 100vw" imgClassName="transition-transform duration-[1.8s] ease-[var(--ease-lux)] group-hover:scale-[1.04]" />
                 </div>
                 <figcaption className="mt-4 flex items-center justify-between">
                   <span className="label-sm text-champagne">Look 0{k + 2}</span>
@@ -454,10 +454,10 @@ function Story() {
       <div className="mx-auto grid max-w-[1600px] items-center gap-14 px-5 md:grid-cols-12 md:px-10">
         <div className="relative md:col-span-6">
           <motion.div style={{ y: y1 }}>
-            <MaskReveal className="sunlight aspect-[4/5] w-[82%] overflow-hidden"><Img photo={61} alt="Ivory and camel garments hanging in the NOIR atelier" className="h-full" tone="gold" sizes="45vw" /></MaskReveal>
+            <MaskReveal className="sunlight aspect-[4/5] w-[82%] overflow-hidden"><Img parallax photo={61} alt="Ivory and camel garments hanging in the NOIR atelier" className="h-full" tone="gold" sizes="45vw" /></MaskReveal>
           </motion.div>
           <motion.div style={{ y: y2 }} className="absolute right-0 bottom-[4%] z-[4] w-[44%] border-[6px] border-white shadow-[0_30px_60px_-30px_rgba(8,8,8,.45)]">
-            <Img photo={89} alt="Close detail of gold jewellery on a dark surface" ratio={1.25} className="aspect-[4/5]" editorial sizes="25vw" />
+            <Img parallax photo={89} alt="Close detail of gold jewellery on a dark surface" ratio={1.25} className="aspect-[4/5]" editorial sizes="25vw" />
           </motion.div>
         </div>
         <div className="md:col-span-5 md:col-start-8">
