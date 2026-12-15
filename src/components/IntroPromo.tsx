@@ -159,6 +159,11 @@ export function IntroPromo() {
     return () => clearInterval(id);
   }, [open, playing]);
 
+  // the film ends straight into the home page: no title card, no buttons
+  useEffect(() => {
+    if (open && t >= T.total) close();
+  }, [open, t]); // eslint-disable-line
+
   // warm the image cache before each scene needs it
   useEffect(() => {
     if (!open) return;
@@ -207,29 +212,14 @@ export function IntroPromo() {
             {!gate && scene === "logo" && <LogoScene key="logo" />}
             {scene === "runway" && <RunwayScene key="runway" cut={cut} />}
             {scene === "grid" && <GridScene key="grid" swapped={swapped} />}
-            {scene === "title" && <TitleScene key="title" onCollection={() => close("/collections/the-quiet-hour")} onEnter={() => close()} onReplay={replay} />}
           </AnimatePresence>
 
           {/* ---------- Golden-hour light over every scene ---------- */}
           {!reduce && !gate && <SunLeak />}
 
 
-          {/* ---------- Cinematic chrome: vignette + letterbox + player ---------- */}
+          {/* ---------- Soft vignette ---------- */}
           <div className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(8,6,3,0.6))]" />
-          <motion.div initial={{ height: "50vh" }} animate={{ height: "7vh" }} transition={{ duration: 1.2, ease }} className="absolute inset-x-0 bottom-0 z-30 flex items-start gap-4 bg-black px-5 pt-3 md:px-10">
-            {t < T.total ? (
-              <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause film" : "Play film"} className="text-ivory/80 hover:text-ivory">
-                {playing ? <Pause size={14} /> : <Play size={14} />}
-              </button>
-            ) : (
-              <button onClick={replay} aria-label="Replay film" className="text-ivory/80 hover:text-ivory"><RotateCcw size={14} /></button>
-            )}
-            <div className="relative mt-[7px] h-px flex-1 bg-ivory/15">
-              <div className="absolute inset-y-0 left-0 bg-gold" style={{ width: `${(t / T.total) * 100}%` }} />
-              {[T.logo, T.runway, T.grid].map((m) => <span key={m} className="absolute -top-[2px] h-[5px] w-px bg-ivory/40" style={{ left: `${(m / T.total) * 100}%` }} />)}
-            </div>
-            <span className="label-sm hidden text-ivory/60 sm:inline">{{ logo: "The house", runway: "The runway", grid: "The collections", title: "The Quiet Hour" }[scene]}</span>
-          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -299,13 +289,6 @@ function LogoScene() {
           <Star className="h-6 w-6 drop-shadow-[0_0_14px_rgba(214,170,98,0.95)]" />
         </motion.div>
       </div>
-      <p className="absolute top-[calc(50%+13vw)] flex text-[10px] tracking-[0.42em] uppercase text-champagne md:text-xs" aria-label={tagline}>
-        {tagline.split("").map((ch, i) => (
-          <motion.span key={i} aria-hidden="true" initial={{ opacity: 0, y: 8 }} animate={{ opacity: [0, 1, 1, 0], y: [8, 0, 0, -6] }} transition={{ duration: 2.5, delay: 1.8 + i * 0.022, times: [0, 0.22, 0.8, 1] }}>
-            {ch === " " ? "\u00A0" : ch}
-          </motion.span>
-        ))}
-      </p>
     </motion.div>
   );
 }
@@ -315,20 +298,6 @@ function RunwayScene({ cut }: { cut: number }) {
   const r = RUNWAY[cut];
   return (
     <motion.div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,#2a1f12,#0c0a07_60%)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
-      {/* kinetic type behind the model */}
-      <div className="absolute inset-0 flex flex-col justify-center gap-[2vh] overflow-hidden opacity-[0.16]" aria-hidden="true">
-        {[0, 1, 2].map((row) => (
-          <motion.p
-            key={row}
-            className="display whitespace-nowrap text-[22vh] leading-none text-transparent [-webkit-text-stroke:1px_#D6AA62]"
-            initial={{ x: row % 2 ? "-30%" : "0%" }}
-            animate={{ x: row % 2 ? "0%" : "-30%" }}
-            transition={{ duration: 4.2, ease: "linear" }}
-          >
-            NOIR NOIR NOIR NOIR NOIR NOIR
-          </motion.p>
-        ))}
-      </div>
 
       {/* the walk: each look enters from the side with a walking cadence */}
       <div className="absolute inset-0 grid place-items-center">
@@ -355,16 +324,8 @@ function RunwayScene({ cut }: { cut: number }) {
           {/* flash cut — warm, like a camera catching the sun */}
           <motion.div key={`f${cut}`} className="pointer-events-none absolute inset-0 z-[2] bg-[#ffe2b0]" initial={{ opacity: cut === 0 ? 0 : 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 0.4 }} />
           <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-          <AnimatePresence mode="wait">
-            <motion.div key={r.look} className="absolute inset-x-4 bottom-4 z-[3]" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, delay: 0.25 }}>
-              <p className="label-sm text-champagne">{r.look}</p>
-              <p className="display mt-1 text-2xl md:text-3xl">{r.piece}</p>
-            </motion.div>
-          </AnimatePresence>
         </div>
       </div>
-      <p className="label-sm absolute top-1/2 left-5 -translate-y-1/2 text-champagne/60 [writing-mode:vertical-rl] md:left-10">Autumn / Winter 2027</p>
-      <p className="label-sm absolute top-1/2 right-5 -translate-y-1/2 rotate-180 text-champagne/60 [writing-mode:vertical-rl] md:right-10">The runway</p>
     </motion.div>
   );
 }
@@ -380,7 +341,7 @@ function GridScene({ swapped }: { swapped: boolean }) {
     { x: ["-3%", "3%"], y: ["3%", "-3%"] },
   ];
   return (
-    <motion.div className="absolute inset-x-0 top-0 bottom-[7vh] grid grid-cols-2 gap-1 p-1 md:grid-cols-5" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.5 } }}>
+    <motion.div className="absolute inset-0 grid grid-cols-2 gap-1 p-1 md:grid-cols-5" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.5 } }}>
       {panels.map((c, k) => {
         const photo = swapped ? c.gallery[0].photo : c.hero.photo;
         return (
@@ -404,10 +365,6 @@ function GridScene({ swapped }: { swapped: boolean }) {
               />
             </AnimatePresence>
             <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/5 to-black/20" />
-            <motion.figcaption className="absolute inset-x-3 bottom-3 z-[3] md:inset-x-4 md:bottom-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + k * 0.14, duration: 0.7 }}>
-              <p className="label-sm truncate text-champagne">{c.season.split(" — ")[0]}</p>
-              <p className="display mt-1 text-xl leading-tight md:text-3xl">{c.title} <span className="italic text-champagne">{c.accent}</span></p>
-            </motion.figcaption>
           </motion.figure>
         );
       })}
