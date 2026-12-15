@@ -216,12 +216,6 @@ export function IntroPromo() {
 
           {/* ---------- Cinematic chrome: vignette + letterbox + player ---------- */}
           <div className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(8,6,3,0.6))]" />
-          <motion.div initial={{ height: "50vh" }} animate={{ height: "7vh" }} transition={{ duration: 1.2, ease }} className="absolute inset-x-0 top-0 z-30 flex items-end justify-between bg-black px-5 pb-2 md:px-10">
-            <span className="label-sm text-champagne/70">NOIR — AW27 Film</span>
-            <div className="flex items-center gap-5">
-              <button data-skip onClick={() => close()} className="label-sm u-link text-ivory/80 hover:text-ivory">Skip film</button>
-            </div>
-          </motion.div>
           <motion.div initial={{ height: "50vh" }} animate={{ height: "7vh" }} transition={{ duration: 1.2, ease }} className="absolute inset-x-0 bottom-0 z-30 flex items-start gap-4 bg-black px-5 pt-3 md:px-10">
             {t < T.total ? (
               <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause film" : "Play film"} className="text-ivory/80 hover:text-ivory">
@@ -230,7 +224,6 @@ export function IntroPromo() {
             ) : (
               <button onClick={replay} aria-label="Replay film" className="text-ivory/80 hover:text-ivory"><RotateCcw size={14} /></button>
             )}
-            <span className="label-sm tabular-nums text-ivory/60">{tc(t)} / {tc(T.total)}</span>
             <div className="relative mt-[7px] h-px flex-1 bg-ivory/15">
               <div className="absolute inset-y-0 left-0 bg-gold" style={{ width: `${(t / T.total) * 100}%` }} />
               {[T.logo, T.runway, T.grid].map((m) => <span key={m} className="absolute -top-[2px] h-[5px] w-px bg-ivory/40" style={{ left: `${(m / T.total) * 100}%` }} />)}
@@ -387,7 +380,7 @@ function GridScene({ swapped }: { swapped: boolean }) {
     { x: ["-3%", "3%"], y: ["3%", "-3%"] },
   ];
   return (
-    <motion.div className="absolute inset-x-0 top-[7vh] bottom-[7vh] grid grid-cols-2 gap-1 p-1 md:grid-cols-5" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.5 } }}>
+    <motion.div className="absolute inset-x-0 top-0 bottom-[7vh] grid grid-cols-2 gap-1 p-1 md:grid-cols-5" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.5 } }}>
       {panels.map((c, k) => {
         const photo = swapped ? c.gallery[0].photo : c.hero.photo;
         return (
