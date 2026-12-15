@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { productById, type Product } from "../data/products";
 import { INFO_PAGES } from "../data/content";
 import { formatINR } from "../lib/commerce";
@@ -191,48 +191,66 @@ export function StoryPage() {
 }
 
 /* ---------- /about : The House of NOIR (separate page; /story is unchanged) ---------- */
+const ABOUT_ROWS = [
+  { src: "/about/philosophy.webp", label: "Our philosophy", h: "Quietly luxurious.", p: "We believe in luxury that does not announce itself: the weight of silk, the line of a perfectly tailored jacket, the small ceremony of fastening a beautifully made clasp.", alt: "Model in a champagne satin wrap dress", pos: "50% 20%", flip: false },
+  { src: "/about/curation.webp", label: "Curation", h: "Selected, never assembled.", p: "Each piece is chosen for its craftsmanship, its longevity and its place in a wardrobe that is meant to be worn, loved and kept.", alt: "A brown leather bag with a gold chain, sunglasses and silk", pos: "50% 50%", flip: true },
+];
+
 export function AboutPage() {
+  const hero = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress: hp } = useScroll({ target: hero, offset: ["start start", "end start"] });
+  const heroY = useTransform(hp, [0, 1], [0, reduce ? 0 : -80]);
+  const heroO = useTransform(hp, [0, 0.85], [1, reduce ? 1 : 0]);
   return (
     <div className="bg-ivory">
-      {/* The House: centred opening */}
-      <section className="mx-auto flex max-w-4xl flex-col items-center px-6 pb-20 pt-16 text-center md:pb-28 md:pt-24" aria-labelledby="house-h">
-        <Reveal><p className="label text-stone">The House of NOIR</p></Reveal>
-        <Reveal delay={0.1}><h1 id="house-h" className="display mx-auto mt-8 max-w-[18ch] text-5xl sm:text-6xl md:text-8xl">A house composed with care.</h1></Reveal>
-        <Reveal delay={0.2}>
-          <p className="mx-auto mt-10 max-w-2xl text-base leading-[2] text-stone md:text-lg">NOIR was created as a considered destination for people who value elegance, quality and timeless style. Every collection is shaped with attention to detail, to beauty and to the way we live now.</p>
-        </Reveal>
+      {/* The House: centred opening that drifts up and fades as you scroll on */}
+      <section ref={hero} className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center px-6 py-20 text-center md:py-28" aria-labelledby="house-h">
+        <motion.div style={{ y: heroY, opacity: heroO }}>
+          <Reveal><p className="label text-stone">The House of NOIR</p></Reveal>
+          <Reveal delay={0.1}><h1 id="house-h" className="mt-7 font-display text-4xl font-normal leading-[1.15] tracking-[-0.01em] md:text-5xl">A house composed with care.</h1></Reveal>
+          <Reveal delay={0.2}>
+            <p className="mx-auto mt-8 max-w-xl text-base font-light leading-[1.9] text-stone">NOIR was created as a considered destination for people who value elegance, quality and timeless style. Every collection is shaped with attention to detail, to beauty and to the way we live now.</p>
+          </Reveal>
+        </motion.div>
       </section>
 
       {/* Philosophy: image left, words right. Curation: words left, image right */}
-      {[
-        { src: "/about/philosophy.webp", label: "Our philosophy", h: "Quietly luxurious.", p: "We believe in luxury that does not announce itself: the weight of silk, the line of a perfectly tailored jacket, the small ceremony of fastening a beautifully made clasp.", alt: "Model in a champagne satin wrap dress", pos: "object-[50%_20%]", flip: false },
-        { src: "/about/curation.webp", label: "Curation", h: "Selected, never assembled.", p: "Each piece is chosen for its craftsmanship, its longevity and its place in a wardrobe that is meant to be worn, loved and kept.", alt: "A brown leather bag with a gold chain, sunglasses and silk", pos: "object-center", flip: true },
-      ].map((x) => (
-        <section key={x.label} className="grid items-stretch md:grid-cols-2" aria-label={x.label}>
-          <MaskReveal className={`aspect-[4/5] overflow-hidden md:aspect-square ${x.flip ? "md:order-2" : ""}`}>
-            <img src={x.src} alt={x.alt} loading="lazy" decoding="async" className={`h-full w-full object-cover ${x.pos}`} />
-          </MaskReveal>
-          <div className="flex items-center justify-center px-6 py-16 md:px-12 lg:px-20">
-            <Reveal className="w-full max-w-xl">
-              <p className="label text-stone">{x.label}</p>
-              <h2 className="display mt-5 text-4xl md:text-5xl lg:text-6xl">{x.h}</h2>
-              <p className="mt-7 text-base leading-[2] text-stone">{x.p}</p>
-            </Reveal>
-          </div>
-        </section>
-      ))}
+      {ABOUT_ROWS.map((x) => <AboutRow key={x.label} {...x} />)}
 
-      {/* Founder's note */}
+      {/* Founder's note: words light up as it scrolls into view */}
       <section className="px-6 py-24 md:py-36" aria-label="A note from the founder">
-        <figure className="mx-auto max-w-4xl text-center">
-          <Reveal>
-            <blockquote className="display text-3xl italic leading-[1.45] sm:text-4xl md:text-5xl md:leading-[1.45]">
-              “We wanted to build a house that felt the way our favourite pieces feel: considered, gentle, lasting.”
-            </blockquote>
-          </Reveal>
+        <figure className="mx-auto max-w-3xl text-center">
+          <ScrollWords as="blockquote" dim={0.2} className="font-display text-2xl font-light italic leading-[1.6] md:text-3xl" text="“We wanted to build a house that felt the way our favourite pieces feel: considered, gentle, lasting.”" />
           <Reveal delay={0.1}><figcaption className="label mt-10 text-stone">— Founder, NOIR</figcaption></Reveal>
         </figure>
       </section>
     </div>
+  );
+}
+
+/** One half-image, half-text row. As it scrolls through: the photo unveils from its outer edge and settles from a slight zoom; the words rise in after it. */
+function AboutRow({ src, label, h, p, alt, pos, flip }: (typeof ABOUT_ROWS)[number]) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress: sp } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const clip = useTransform(sp, [0.05, 0.4], flip ? ["inset(0 0 0 100%)", "inset(0 0 0 0%)"] : ["inset(0 100% 0 0)", "inset(0 0% 0 0)"]);
+  const scale = useTransform(sp, [0.05, 1], [1.08, 1]);
+  const imgY = useTransform(sp, [0, 1], ["-6%", "6%"]);
+  const textY = useTransform(sp, [0.15, 0.45], [60, 0]);
+  const textO = useTransform(sp, [0.15, 0.42], [0, 1]);
+  return (
+    <section ref={ref} className="grid items-stretch md:grid-cols-2" aria-label={label}>
+      <motion.div style={reduce ? undefined : { clipPath: clip }} className={`relative aspect-[4/5] overflow-hidden md:aspect-auto md:min-h-[520px] ${flip ? "md:order-2" : ""}`}>
+        <motion.img src={src} alt={alt} loading="lazy" decoding="async" style={reduce ? { objectPosition: pos } : { scale, y: imgY, objectPosition: pos }} className="absolute inset-0 h-full w-full object-cover" />
+      </motion.div>
+      <div className="flex items-center justify-center px-6 py-16 md:px-12 md:py-28 lg:px-20 lg:py-32">
+        <motion.div style={reduce ? undefined : { y: textY, opacity: textO }} className="w-full max-w-md">
+          <p className="label text-stone">{label}</p>
+          <h2 className="mt-5 font-display text-3xl font-normal leading-[1.2] tracking-[-0.01em] md:text-4xl">{h}</h2>
+          <p className="mt-6 text-base font-light leading-[1.9] text-stone">{p}</p>
+        </motion.div>
+      </div>
+    </section>
   );
 }

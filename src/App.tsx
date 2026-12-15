@@ -1,16 +1,26 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import { AnnouncementBar, Header, MobileMenu } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { BagDrawer, PromoManager, QuickView, SearchOverlay, Toast } from "./components/Overlays";
 import Home from "./pages/Home";
-import Catalogue, { AllDepartments, SearchResults } from "./pages/Catalogue";
-import ProductPage from "./pages/Product";
-import Checkout, { OrderConfirmation } from "./pages/Checkout";
-import { Account, InfoPage, Orders, StoryPage, AboutPage, Wishlist } from "./pages/Misc";
-import NotFound from "./pages/NotFound";
-import { CollectionPage, CollectionsIndex } from "./pages/Collections";
+// every page but the home page loads on demand, so the first visit downloads far less
+const Catalogue = lazy(() => import("./pages/Catalogue"));
+const AllDepartments = lazy(() => import("./pages/Catalogue").then((m) => ({ default: m.AllDepartments })));
+const SearchResults = lazy(() => import("./pages/Catalogue").then((m) => ({ default: m.SearchResults })));
+const ProductPage = lazy(() => import("./pages/Product"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const OrderConfirmation = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.OrderConfirmation })));
+const Account = lazy(() => import("./pages/Misc").then((m) => ({ default: m.Account })));
+const InfoPage = lazy(() => import("./pages/Misc").then((m) => ({ default: m.InfoPage })));
+const Orders = lazy(() => import("./pages/Misc").then((m) => ({ default: m.Orders })));
+const StoryPage = lazy(() => import("./pages/Misc").then((m) => ({ default: m.StoryPage })));
+const AboutPage = lazy(() => import("./pages/Misc").then((m) => ({ default: m.AboutPage })));
+const Wishlist = lazy(() => import("./pages/Misc").then((m) => ({ default: m.Wishlist })));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const CollectionPage = lazy(() => import("./pages/Collections").then((m) => ({ default: m.CollectionPage })));
+const CollectionsIndex = lazy(() => import("./pages/Collections").then((m) => ({ default: m.CollectionsIndex })));
 import { IntroPromo } from "./components/IntroPromo";
 
 function SmoothScroll() {
@@ -54,6 +64,7 @@ export default function App() {
       <Header />
       <main id="main">
         <PageFade>
+        <Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<AllDepartments />} />
@@ -73,6 +84,7 @@ export default function App() {
           <Route path="/collections/:id" element={<CollectionPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </PageFade>
       </main>
       <Footer />

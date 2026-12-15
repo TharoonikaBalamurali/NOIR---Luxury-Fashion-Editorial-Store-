@@ -25,6 +25,25 @@ const ease = [0.22, 1, 0.36, 1] as const;
 // timed to the music: logo lands on the 1.72s hit, runway starts on the 4.37s hit, looks cut on 5.7s / 7.1s
 const T = { logo: 4.37, runway: 8.5, grid: 13.0, total: 13.5 };
 const STEP = 0.05;
+let filmPreloaded = false;
+function preloadFilm() {
+  if (filmPreloaded) return;
+  filmPreloaded = true;
+  const urls = [
+    ...RUNWAY.map((r) => photoUrl(r.photo, 900, 1200, 78)),
+    ...CAMPAIGNS.slice(0, 5).flatMap((c) => [photoUrl(c.hero.photo, 700, 1000, 72), photoUrl(c.gallery[0].photo, 700, 1000, 72)]),
+  ];
+  urls.forEach((u) => { const im = new Image(); im.decoding = "async"; im.src = u; im.decode?.().catch(() => {}); });
+  // the closing frame uses a srcset; let the browser pick the same candidate it will show
+  const t = new Image();
+  t.sizes = "100vw";
+  t.srcset = `${photoUrl(60, 900, 1300)} 900w, ${photoUrl(60, 1800, 1200, 80)} 1800w`;
+  t.src = photoUrl(60, 1800, 1200, 80);
+  t.decode?.().catch(() => {});
+}
+/** what is on screen at time x: a change in this is the only reason to redraw */
+const frameKey = (x: number) =>
+  x < T.logo ? "logo" : x < T.runway ? `run${Math.floor((x - T.logo) / ((T.runway - T.logo) / RUNWAY.length))}` : x < T.grid ? (x >= 10.7 ? "grid2" : "grid1") : "title";
 
 const RUNWAY: { photo: Photo; look: string; piece: string; alt: string }[] = [
   { photo: 71, look: "Look 01", piece: "Belted camel trench", alt: "Model walking in a belted camel trench coat" },
@@ -58,7 +77,7 @@ export function IntroPromo() {
   const [waiting, setWaiting] = useState(false);
   const heard = useRef(false); // has the music been audible yet in this showing?
   const tRef = useRef(0);
-  tRef.current = t;
+  const setTime = (v: number) => { tRef.current = v; setT(v); };
   const setMute = (m: boolean) => { mutedRef.current = m; setMuted(m); if (audio.current) audio.current.muted = m; };
 
   const getAudio = () => {
@@ -109,8 +128,8 @@ export function IntroPromo() {
         a.volume = 0.85; a.muted = false;
         try { a.currentTime = 0; } catch { /* not loaded yet: starts at 0 anyway */ }
         a.play()
-          .then(() => { heard.current = true; setGate(null); setT(0); setPlaying(true); })
-          .catch(() => { a.pause(); setWaiting(true); setGate(null); setT(0); setPlaying(true); });
+          .then(() => { heard.current = true; setGate(null); setTime(0); setPlaying(true); })
+          .catch(() => { a.pause(); setWaiting(true); setGate(null); setTime(0); setPlaying(true); });
       }
     }
     if (!open) stopMusic();
@@ -138,11 +157,11 @@ export function IntroPromo() {
     return () => evs.forEach((ev) => window.removeEventListener(ev, go, { capture: true }));
   }, [open, waiting]); // eslint-disable-line
 
-  const replay = () => { setT(0); setPlaying(true); heard.current = false; playMusic(0); };
+  const replay = () => { setTime(0); setPlaying(true); heard.current = false; playMusic(0); };
 
   // when opened, start from the top (reduced motion: jump to the title card)
   useEffect(() => {
-    if (open) { setT(reduce ? T.total : 0); setPlaying(!reduce && film); sessionStorage.setItem(KEY, "1"); }
+    if (open) { setTime(reduce ? T.total : 0); setPlaying(!reduce && film); sessionStorage.setItem(KEY, "1"); }
   }, [open]); // eslint-disable-line
 
   // the film clock
@@ -154,24 +173,38 @@ export function IntroPromo() {
       const now = performance.now();
       const dt = (now - last) / 1000;
       last = now;
-      setT((x) => Math.min(T.total, +(x + Math.min(dt, 0.25)).toFixed(2)));
+      const nt = Math.min(T.total, tRef.current + Math.min(dt, 0.25));
+      const before = frameKey(tRef.current);
+      tRef.current = nt;
+      // re-render only when the scene, the look or the collection grid changes (not 20 times a second)
+      if (frameKey(nt) !== before || nt >= T.total) setT(nt);
     }, STEP * 1000);
     return () => clearInterval(id);
   }, [open, playing]);
 
-  // the film ends straight into the home page: no title card, no buttons
+  // on the closing screen, scrolling down (wheel, swipe up, arrow keys) carries on into the home page
   useEffect(() => {
-    if (open && t >= T.total) close();
-  }, [open, t]); // eslint-disable-line
+    if (!open || t < T.grid) return;
+    let y0 = 0;
+    const onWheel = (e: WheelEvent) => { if (e.deltaY > 8) close(); };
+    const onTouchStart = (e: TouchEvent) => { y0 = e.touches[0].clientY; };
+    const onTouchMove = (e: TouchEvent) => { if (y0 - e.touches[0].clientY > 40) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "ArrowDown" || e.key === "PageDown") close(); };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, t >= T.grid]); // eslint-disable-line
 
-  // warm the image cache before each scene needs it
-  useEffect(() => {
-    if (!open) return;
-    [...RUNWAY.map((r) => r.photo), ...CAMPAIGNS.slice(0, 5).flatMap((c) => [c.hero.photo, c.gallery[0].photo]), 60].forEach((p) => {
-      const im = new Image();
-      im.src = photoUrl(p, 900, 1200, 75);
-    });
-  }, [open]);
+  // load and decode every picture the film uses, at exactly the URLs the scenes ask for,
+  // before they are needed, so nothing visibly loads or "paints in" mid-transition
+  useEffect(() => { preloadFilm(); }, []);
 
   const close = (to?: string) => {
     sessionStorage.setItem(KEY, "1");
@@ -212,6 +245,7 @@ export function IntroPromo() {
             {!gate && scene === "logo" && <LogoScene key="logo" />}
             {scene === "runway" && <RunwayScene key="runway" cut={cut} />}
             {scene === "grid" && <GridScene key="grid" swapped={swapped} />}
+            {scene === "title" && <TitleScene key="title" onCollection={() => close("/collections/the-quiet-hour")} onLookbook={() => close("/#lookbook")} onReplay={replay} />}
           </AnimatePresence>
 
           {/* ---------- Golden-hour light over every scene ---------- */}
@@ -232,22 +266,22 @@ function SunLeak() {
     <div className="pointer-events-none absolute inset-0 z-[15] overflow-clip" aria-hidden="true">
       {/* the low sun: a large warm bloom travelling from the upper right */}
       <motion.div
-        className="absolute h-[120vmax] w-[120vmax] rounded-full mix-blend-screen"
-        style={{ background: "radial-gradient(circle, rgba(255,196,120,0.32) 0%, rgba(214,160,86,0.14) 30%, transparent 62%)" }}
+        className="absolute h-[120vmax] w-[120vmax] rounded-full will-change-transform"
+        style={{ background: "radial-gradient(circle, rgba(255,196,120,0.22) 0%, rgba(214,160,86,0.09) 30%, transparent 62%)" }}
         initial={{ x: "35vw", y: "-75vmax", opacity: 0 }}
         animate={{ x: ["35vw", "5vw", "-20vw"], y: ["-75vmax", "-60vmax", "-50vmax"], opacity: [0, 1, 0.85] }}
         transition={{ duration: 13.5, ease: "easeInOut", times: [0, 0.5, 1] }}
       />
       {/* a raking beam through a window */}
       <motion.div
-        className="absolute -inset-[20%] mix-blend-soft-light"
-        style={{ background: "linear-gradient(115deg, transparent 38%, rgba(255,206,140,0.45) 47%, rgba(255,214,160,0.2) 52%, transparent 62%)" }}
+        className="absolute -inset-[20%] will-change-transform"
+        style={{ background: "linear-gradient(115deg, transparent 38%, rgba(255,206,140,0.16) 47%, rgba(255,214,160,0.07) 52%, transparent 62%)" }}
         initial={{ x: "-30%", opacity: 0 }}
         animate={{ x: ["-30%", "25%"], opacity: [0, 0.9, 0.9, 0] }}
         transition={{ duration: 13.5, ease: "linear", opacity: { duration: 13.5, times: [0, 0.15, 0.8, 1] } }}
       />
       {/* overall warmth, so blacks lean amber rather than grey */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(182,154,100,0.10),transparent_40%,rgba(120,80,30,0.12))] mix-blend-overlay" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(182,154,100,0.10),transparent_40%,rgba(120,80,30,0.12))]" />
     </div>
   );
 }
@@ -298,6 +332,20 @@ function RunwayScene({ cut }: { cut: number }) {
   const r = RUNWAY[cut];
   return (
     <motion.div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,#2a1f12,#0c0a07_60%)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+      {/* kinetic type behind the model */}
+      <div className="absolute inset-0 flex flex-col justify-center gap-[2vh] overflow-hidden opacity-[0.16]" aria-hidden="true">
+        {[0, 1, 2].map((row) => (
+          <motion.p
+            key={row}
+            className="display whitespace-nowrap text-[22vh] leading-none text-transparent will-change-transform [-webkit-text-stroke:1px_#D6AA62]"
+            initial={{ x: row % 2 ? "-30%" : "0%" }}
+            animate={{ x: row % 2 ? "0%" : "-30%" }}
+            transition={{ duration: 4.2, ease: "linear" }}
+          >
+            NOIR NOIR NOIR NOIR NOIR NOIR
+          </motion.p>
+        ))}
+      </div>
 
       {/* the walk: each look enters from the side with a walking cadence */}
       <div className="absolute inset-0 grid place-items-center">
@@ -308,13 +356,14 @@ function RunwayScene({ cut }: { cut: number }) {
               className="absolute inset-0"
               initial={{ x: "22%", opacity: 0 }}
               animate={{ x: "0%", opacity: 1 }}
-              exit={{ x: "-12%", opacity: 0, transition: { duration: 0.35 } }}
-              transition={{ duration: 0.75, ease }}
+              exit={{ x: "-10%", opacity: 0, transition: { duration: 0.7, ease } }}
+              transition={{ duration: 0.8, ease }}
             >
               <motion.img
                 src={photoUrl(r.photo, 900, 1200, 78)}
                 alt={r.alt}
-                className="editorial h-full w-full object-cover"
+                decoding="async"
+                className="editorial h-full w-full object-cover will-change-transform"
                 initial={{ scale: 1.2 }}
                 animate={{ scale: 1.04, y: [0, -7, 0, -7, 0, -7, 0] }}
                 transition={{ scale: { duration: 1.4, ease: "easeOut" }, y: { duration: 1.4, ease: "easeInOut" } }}
@@ -322,7 +371,7 @@ function RunwayScene({ cut }: { cut: number }) {
             </motion.div>
           </AnimatePresence>
           {/* flash cut — warm, like a camera catching the sun */}
-          <motion.div key={`f${cut}`} className="pointer-events-none absolute inset-0 z-[2] bg-[#ffe2b0]" initial={{ opacity: cut === 0 ? 0 : 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 0.4 }} />
+          <motion.div key={`f${cut}`} className="pointer-events-none absolute inset-0 z-[2] bg-[#ffe2b0]" initial={{ opacity: cut === 0 ? 0 : 0.22 }} animate={{ opacity: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} />
           <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/60 via-transparent to-transparent" />
         </div>
       </div>
@@ -357,7 +406,8 @@ function GridScene({ swapped }: { swapped: boolean }) {
                 key={photo}
                 src={photoUrl(photo, 700, 1000, 72)}
                 alt={swapped ? c.gallery[0].alt : c.hero.alt}
-                className="editorial absolute inset-[-6%] h-[112%] w-[112%] object-cover"
+                decoding="async"
+                className="editorial absolute inset-[-6%] h-[112%] w-[112%] object-cover will-change-transform"
                 initial={{ opacity: 0, scale: 1.15, x: pans[k].x[0], y: pans[k].y[0] }}
                 animate={{ opacity: 1, scale: 1.02, x: pans[k].x[1], y: pans[k].y[1] }}
                 exit={{ opacity: 0, transition: { duration: 0.6 } }}
@@ -365,6 +415,10 @@ function GridScene({ swapped }: { swapped: boolean }) {
               />
             </AnimatePresence>
             <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/70 via-black/5 to-black/20" />
+            <motion.figcaption className="absolute inset-x-3 bottom-3 z-[3] md:inset-x-4 md:bottom-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + k * 0.14, duration: 0.7 }}>
+              <p className="label-sm truncate text-champagne">{c.season.split(" — ")[0]}</p>
+              <p className="display mt-1 text-xl leading-tight md:text-3xl">{c.title} <span className="italic text-champagne">{c.accent}</span></p>
+            </motion.figcaption>
           </motion.figure>
         );
       })}
@@ -373,7 +427,7 @@ function GridScene({ swapped }: { swapped: boolean }) {
 }
 
 /* ================= Scene 4 — title card ================= */
-function TitleScene({ onCollection, onEnter, onReplay }: { onCollection: () => void; onEnter: () => void; onReplay: () => void }) {
+function TitleScene({ onCollection, onLookbook, onReplay }: { onCollection: () => void; onLookbook: () => void; onReplay: () => void }) {
   return (
     <motion.div className="sunlight absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
       <motion.img
@@ -389,14 +443,14 @@ function TitleScene({ onCollection, onEnter, onReplay }: { onCollection: () => v
       {/* late sun through the frame, warm on the right, falling to black for the copy */}
       <div className="absolute inset-0 z-[2] bg-[radial-gradient(70%_60%_at_85%_10%,rgba(255,196,120,0.30),transparent_60%)] mix-blend-screen" />
       <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/90 via-black/60 to-black/10 md:from-black/85 md:via-black/35" />
-      <motion.div className="absolute inset-x-0 bottom-[7vh] z-[3] px-6 pb-10 md:px-14 md:pb-14" initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.12, delayChildren: 0.3 } } }}>
+      <motion.div className="absolute inset-x-0 bottom-0 z-[3] px-6 pb-10 md:px-14 md:pb-14" initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.12, delayChildren: 0.3 } } }}>
         <motion.div variants={rise} className="mb-8 w-40 md:w-56"><Logo tone="white" className="w-full" /></motion.div>
         <motion.p variants={rise} className="label flex items-center gap-3 text-champagne"><Star className="h-3 w-3" /> Autumn / Winter 2027</motion.p>
         <motion.h2 variants={rise} className="display mt-4 text-6xl leading-[0.9] md:text-[8.5rem]">The Quiet <span className="italic text-champagne">Hour.</span></motion.h2>
         <motion.p variants={rise} className="mt-5 max-w-md text-[15px] leading-relaxed text-ivory/80">Long coats, wide brims and black wool for the coldest months. The new collection is now in store.</motion.p>
         <motion.div variants={rise} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button autoFocus onClick={onCollection} className="btn btn-ivory min-w-[230px]">Discover the collection</button>
-          <button onClick={onEnter} className="btn btn-line min-w-[230px] border-ivory/60 text-ivory hover:!border-ivory hover:!bg-ivory hover:!text-ink">Enter the boutique</button>
+          <button onClick={onLookbook} className="btn btn-line min-w-[230px] border-ivory/60 text-ivory hover:!border-ivory hover:!bg-ivory hover:!text-ink">Discover the lookbook</button>
           <button onClick={onReplay} className="label-sm u-link mt-2 flex items-center gap-2 self-start text-ivory/70 sm:mt-0 sm:ml-4 sm:self-center"><RotateCcw size={12} /> Replay film</button>
         </motion.div>
       </motion.div>

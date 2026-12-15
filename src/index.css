@@ -179,13 +179,13 @@ body {
 }
 
 /* Scroll reveals (CSS, compositor-friendly; disabled for reduced motion) */
-.reveal { opacity: 0; transform: translateY(14px); filter: blur(4px); transition: opacity 1.4s var(--ease-soft), transform 1.4s var(--ease-soft), filter 1.2s var(--ease-soft); }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity 1.4s var(--ease-soft), transform 1.4s var(--ease-soft); }
 .reveal.is-in { opacity: 1; transform: none; filter: none; }
 .mask-reveal { clip-path: inset(12% 6% 12% 6%); opacity: 0; transition: clip-path 1.8s var(--ease-soft), opacity 1.2s var(--ease-soft); }
 .mask-reveal img { transform: scale(1.08); transition: transform 2.4s var(--ease-soft); }
 .mask-reveal.is-in { clip-path: inset(0 0 0 0); opacity: 1; }
 .mask-reveal.is-in img { transform: scale(1); }
-@keyframes rise { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 1.5s var(--ease-soft) both; }
 @keyframes kenburns { from { transform: scale(1.07); } to { transform: scale(1); } }
 .kenburns { animation: kenburns 14s var(--ease-soft) both; }
