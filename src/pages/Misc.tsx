@@ -193,49 +193,44 @@ export function StoryPage() {
 /* ---------- /about : The House of NOIR (separate page; /story is unchanged) ---------- */
 export function AboutPage() {
   return (
-    <div>
-      {/* The House */}
-      <section className="mx-auto grid max-w-[1600px] gap-8 px-5 py-24 md:grid-cols-12 md:gap-10 md:px-10 md:py-32" aria-labelledby="house-h">
-        <Reveal className="md:col-span-3"><p className="label flex items-center gap-3 text-gold"><Star className="h-2.5 w-2.5" />The House of NOIR</p></Reveal>
-        <Reveal delay={0.1} className="md:col-span-5"><h2 id="house-h" className="display text-5xl md:text-7xl">A house composed <span className="accent">with care.</span></h2></Reveal>
-        <Reveal delay={0.2} className="md:col-span-4 md:pt-3">
-          <p className="text-base leading-[1.8] text-stone">NOIR was created as a considered destination for people who value elegance, quality and timeless style. Every collection is shaped with attention to detail, to beauty and to the way we live now.</p>
+    <div className="bg-ivory">
+      {/* The House: centred opening */}
+      <section className="mx-auto flex max-w-4xl flex-col items-center px-6 pb-20 pt-16 text-center md:pb-28 md:pt-24" aria-labelledby="house-h">
+        <Reveal><p className="label text-stone">The House of NOIR</p></Reveal>
+        <Reveal delay={0.1}><h1 id="house-h" className="display mx-auto mt-8 max-w-[18ch] text-5xl sm:text-6xl md:text-8xl">A house composed with care.</h1></Reveal>
+        <Reveal delay={0.2}>
+          <p className="mx-auto mt-10 max-w-2xl text-base leading-[2] text-stone md:text-lg">NOIR was created as a considered destination for people who value elegance, quality and timeless style. Every collection is shaped with attention to detail, to beauty and to the way we live now.</p>
         </Reveal>
       </section>
 
-      {/* Philosophy + Curation */}
-      <section className="mx-auto grid max-w-[1600px] gap-16 px-5 py-24 md:grid-cols-2 md:gap-10 md:px-10 md:py-32" aria-label="Philosophy and curation">
-        {[
-          { photo: "w-gold-slip-dress" as const, label: "Our philosophy", h: "Quietly", a: "luxurious.", p: "We believe in luxury that does not announce itself: the weight of silk, the line of a perfectly tailored jacket, the small ceremony of fastening a beautifully made clasp.", alt: "A gold slip dress catching the light" },
-          { photo: 83, label: "Curation", h: "Selected, never", a: "assembled.", p: "Each piece is chosen for its craftsmanship, its longevity and its place in a wardrobe that is meant to be worn, loved and kept.", alt: "Hand-finished leather boots in low light" },
-        ].map((x, i) => (
-          <article key={x.label} className={i ? "md:mt-32" : ""}>
-            <MaskReveal className="sunlight aspect-[4/5] overflow-hidden bg-ink">
-              <Img photo={x.photo} alt={x.alt} className="h-full" tone="gold" sizes="(min-width:768px) 45vw, 100vw" />
-            </MaskReveal>
-            <Reveal className="mt-8 max-w-md">
-              <p className="label text-gold">{x.label}</p>
-              <h2 className="display mt-4 text-4xl md:text-6xl">{x.h} <span className="accent">{x.a}</span></h2>
-              <p className="mt-5 text-[15px] leading-[1.8] text-stone">{x.p}</p>
+      {/* Philosophy: image left, words right. Curation: words left, image right */}
+      {[
+        { src: "/about/philosophy.webp", label: "Our philosophy", h: "Quietly luxurious.", p: "We believe in luxury that does not announce itself: the weight of silk, the line of a perfectly tailored jacket, the small ceremony of fastening a beautifully made clasp.", alt: "Model in a champagne satin wrap dress", pos: "object-[50%_20%]", flip: false },
+        { src: "/about/curation.webp", label: "Curation", h: "Selected, never assembled.", p: "Each piece is chosen for its craftsmanship, its longevity and its place in a wardrobe that is meant to be worn, loved and kept.", alt: "A brown leather bag with a gold chain, sunglasses and silk", pos: "object-center", flip: true },
+      ].map((x) => (
+        <section key={x.label} className="grid items-stretch md:grid-cols-2" aria-label={x.label}>
+          <MaskReveal className={`aspect-[4/5] overflow-hidden md:aspect-square ${x.flip ? "md:order-2" : ""}`}>
+            <img src={x.src} alt={x.alt} loading="lazy" decoding="async" className={`h-full w-full object-cover ${x.pos}`} />
+          </MaskReveal>
+          <div className="flex items-center justify-center px-6 py-16 md:px-12 lg:px-20">
+            <Reveal className="w-full max-w-xl">
+              <p className="label text-stone">{x.label}</p>
+              <h2 className="display mt-5 text-4xl md:text-5xl lg:text-6xl">{x.h}</h2>
+              <p className="mt-7 text-base leading-[2] text-stone">{x.p}</p>
             </Reveal>
-          </article>
-        ))}
-      </section>
+          </div>
+        </section>
+      ))}
 
       {/* Founder's note */}
-      <section className="border-t border-line bg-white px-5 py-24 md:py-36" aria-label="A note from the founder">
+      <section className="px-6 py-24 md:py-36" aria-label="A note from the founder">
         <figure className="mx-auto max-w-4xl text-center">
-          <Reveal><Star className="mx-auto h-4 w-4" /></Reveal>
-          <Reveal delay={0.1}>
-            <blockquote className="display mt-10 text-3xl italic leading-[1.3] sm:text-4xl md:text-5xl md:leading-[1.25]">
+          <Reveal>
+            <blockquote className="display text-3xl italic leading-[1.45] sm:text-4xl md:text-5xl md:leading-[1.45]">
               “We wanted to build a house that felt the way our favourite pieces feel: considered, gentle, lasting.”
             </blockquote>
           </Reveal>
-          <Reveal delay={0.2}>
-            <figcaption className="mt-10 flex items-center justify-center gap-4">
-              <span className="h-px w-10 bg-gold" /><span className="label text-stone">Founder, NOIR</span><span className="h-px w-10 bg-gold" />
-            </figcaption>
-          </Reveal>
+          <Reveal delay={0.1}><figcaption className="label mt-10 text-stone">— Founder, NOIR</figcaption></Reveal>
         </figure>
       </section>
     </div>
